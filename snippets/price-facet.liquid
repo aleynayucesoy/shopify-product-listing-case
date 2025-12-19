@@ -1,45 +1,110 @@
-<span class="field-currency">{{ cart.currency.symbol }}</span>
 
-<div class="field">
-  <input
-    class="field__input"
-    name="{{ filter.min_value.param_name }}"
-    id="{{ id_prefix }}{{ filter.label | escape }}-GTE"
-    {%- if filter.min_value.value -%}
-      value="{{ filter.min_value.value | money_without_currency }}"
-    {%- endif -%}
-    type="text"
-    inputmode="decimal"
-    placeholder="0"
-    data-pattern="\d| |,|\."
-    data-min="0"
-    data-max="{{ filter.range_max | money_without_currency }}"
-  >
-  <label class="field__label" for="{{ id_prefix }}{{ filter.label | escape }}-GTE">
-    {{- 'products.facets.from' | t -}}
-  </label>
-</div>
 
-{%- if filter_type != 'vertical' -%}
-  <span class="field-currency">{{ cart.currency.symbol }}</span>
-{%- endif -%}
+<price-range-slider>
+  {%- assign min_value = filter.min_value.value | default: 0 -%}
+  {%- assign max_value = filter.max_value.value | default: filter.range_max -%}
+  {%- assign range_max = filter.range_max -%}
 
-<div class="field">
-  <input
-    class="field__input"
-    name="{{ filter.max_value.param_name }}"
-    id="{{ id_prefix }}{{ filter.label | escape }}-LTE"
-    {%- if filter.max_value.value -%}
-      value="{{ filter.max_value.value | money_without_currency }}"
-    {%- endif -%}
-    type="text"
-    inputmode="decimal"
-    placeholder="{{ filter.range_max | money_without_currency }}"
-    data-pattern="\d| |,|\."
-    data-min="0"
-    data-max="{{ filter.range_max | money_without_currency }}"
-  >
-  <label class="field__label" for="{{ id_prefix }}{{ filter.label | escape }}-LTE">
-    {{- 'products.facets.to' | t -}}
-  </label>
-</div>
+  <div class="slider-wrapper">
+    <div class="track-bg"></div>
+    <div class="track-fill"></div>
+    
+    <input type="range" class="range-input min-range" min="0" max="{{ range_max | money_without_currency | replace: ',', '' }}" step="1" value="{{ min_value | money_without_currency | replace: ',', '' }}">
+    <input type="range" class="range-input max-range" min="0" max="{{ range_max | money_without_currency | replace: ',', '' }}" step="1" value="{{ max_value | money_without_currency | replace: ',', '' }}">
+  </div>
+
+  <div class="price-labels">
+    <span class="label-min">{{ cart.currency.symbol }}{{ min_value | money_without_currency }}</span>
+    <span class="label-max">{{ cart.currency.symbol }}{{ max_value | money_without_currency }}</span>
+  </div>
+
+  <div class="hidden-inputs">
+    <input 
+      class="real-input min-real"
+      name="{{ filter.min_value.param_name }}"
+      value="{{ min_value | money_without_currency | replace: ',', '' }}"
+      type="number"
+    >
+    <input 
+      class="real-input max-real"
+      name="{{ filter.max_value.param_name }}"
+      value="{{ max_value | money_without_currency | replace: ',', '' }}"
+      type="number"
+    >
+  </div>
+</price-range-slider>
+
+<script>
+if (!customElements.get('price-range-slider')) {
+  class PriceRangeSlider extends HTMLElement {
+    constructor() {
+      super();
+      this.gap = 0; 
+    }
+
+    connectedCallback() {
+      this.rangeMin = this.querySelector('.min-range');
+      this.rangeMax = this.querySelector('.max-range');
+      this.labelMin = this.querySelector('.label-min');
+      this.labelMax = this.querySelector('.label-max');
+      this.realMin = this.querySelector('.min-real');
+      this.realMax = this.querySelector('.max-real');
+      this.track = this.querySelector('.track-fill');
+      
+      this.currency = '{{ cart.currency.symbol }}';
+
+      this.rangeMin.addEventListener('input', this.onInput.bind(this));
+      this.rangeMax.addEventListener('input', this.onInput.bind(this));
+      
+      this.rangeMin.addEventListener('change', this.onCommit.bind(this));
+      this.rangeMax.addEventListener('change', this.onCommit.bind(this));
+
+      this.updateTrack();
+    }
+
+    onInput(e) {
+      let min = parseInt(this.rangeMin.value);
+      let max = parseInt(this.rangeMax.value);
+
+      if (max - min < this.gap) {
+        if (e.target === this.rangeMin) {
+          this.rangeMin.value = max - this.gap;
+          min = max - this.gap;
+        } else {
+          this.rangeMax.value = min + this.gap;
+          max = min + this.gap;
+        }
+      }
+
+      this.labelMin.textContent = this.currency + min.toLocaleString();
+      this.labelMax.textContent = this.currency + max.toLocaleString();
+
+      this.updateTrack();
+    }
+
+    onCommit() {
+      this.realMin.value = this.rangeMin.value;
+      this.realMax.value = this.rangeMax.value;
+
+      this.realMin.dispatchEvent(new Event('input', { bubbles: true }));
+      this.realMin.dispatchEvent(new Event('change', { bubbles: true }));
+      this.realMax.dispatchEvent(new Event('input', { bubbles: true }));
+      this.realMax.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    updateTrack() {
+      const min = parseInt(this.rangeMin.value);
+      const max = parseInt(this.rangeMax.value);
+      const limit = parseInt(this.rangeMax.max);
+
+      const percent1 = (min / limit) * 100;
+      const percent2 = (max / limit) * 100;
+
+      this.track.style.left = percent1 + "%";
+      this.track.style.width = (percent2 - percent1) + "%";
+    }
+  }
+
+  customElements.define('price-range-slider', PriceRangeSlider);
+}
+</script>

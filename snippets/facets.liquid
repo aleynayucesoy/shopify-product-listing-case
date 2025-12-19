@@ -30,7 +30,7 @@
 
 <div class="facets-container{% if filter_type == 'drawer' %} facets-container-drawer{% endif %}{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
   {%- if filter_type == 'vertical' or filter_type == 'horizontal' -%}
-    <facet-filters-form class="facets small-hide">
+    <div class="facets small-hide facets-custom-wrapper">
       <form
         id="FacetFiltersForm"
         class="{% if filter_type == 'horizontal' %}facets__form{% else %}facets__form-vertical{% endif %}"
@@ -104,6 +104,7 @@
                     {%- endif -%}
                   {% endif %}
                 {%- endfor -%}
+                {% comment %}{% endcomment %}
               </div>
             {%- endif -%}
 
@@ -233,6 +234,11 @@
                                       checked: value.active,
                                       disabled: is_disabled
                                     %}
+
+                                    
+                                    <div class="swatch-checkmark-custom">
+                                          {{- 'icon-checkmark.svg' | inline_asset_content -}}
+                                        </div>
                                   </div>
 
                                   {{ text_value }}
@@ -275,6 +281,7 @@
                               {%- endif -%}
                             </li>
                           {%- endfor -%}
+
                         </ul>
                       </fieldset>
                       {%- if filter.values.size > show_more_number and filter_type == 'vertical' -%}
@@ -314,26 +321,25 @@
                       id="Facet-{{ forloop.index }}-{{ section.id }}"
                       class="{% if filter_type == 'horizontal' %}facets__display{% else %}facets__display-vertical{% endif %}"
                     >
-                      <div class="{% if filter_type == 'horizontal' %}facets__header{% else %}facets__header-vertical{% endif %}">
-                        {%- assign max_price_amount = filter.range_max | money | strip_html | escape -%}
-                        <span class="facets__selected">
-                          {{- 'products.facets.max_price' | t: price: max_price_amount -}}
-                        </span>
-                        {%- if filter_type != 'vertical' -%}
-                          <facet-remove>
-                            <a href="{{ filter.url_to_remove }}" class="facets__reset link underlined-link">
-                              {{ 'products.facets.reset' | t }}
-                            </a>
-                          </facet-remove>
-                        {%- endif -%}
-                      </div>
-                      <price-range class="facets__price">
-                        {% render 'price-facet', filter: filter, id_prefix: 'Filter-', filter_type: filter_type %}
-                      </price-range>
+                    
+                    {% render 'price-facet', filter: filter, id_prefix: 'Filter-', filter_type: filter_type %}
+                      
                     </div>
                   </details>
               {% endcase %}
             {%- endfor -%}
+
+            <div class="custom-filter-actions" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(var(--color-foreground), 0.1);">
+                <button 
+                  type="button" 
+                  class="button button--primary" 
+                  style="width: 100%;"
+                  onclick="submitFacetFilter('FacetFiltersForm')"
+                >
+                  Apply Filter
+                </button>
+            </div>
+
           </div>
           {% comment %} Pills after filtes on filter type horizontal {% endcomment %}
           {%- if filter_type == 'horizontal' -%}
@@ -436,7 +442,7 @@
           </div>
         {%- endif -%}
       </form>
-    </facet-filters-form>
+    </div>
   {%- endif -%}
   {% comment %}  Drawer and mobile filter {% endcomment %}
   <menu-drawer
@@ -601,7 +607,11 @@
                                         swatch: value.swatch,
                                         checked: value.active,
                                         disabled: is_disabled
+                                        
                                       %}
+                                      <div class="swatch-checkmark-custom">
+                                        {{- 'icon-checkmark.svg' | inline_asset_content -}}
+                                      </div>
                                     </div>
 
                                     {{ text_value }}
@@ -689,9 +699,7 @@
                           </button>
 
                           {%- assign max_price_amount = filter.range_max | money | strip_html | escape -%}
-                          <p class="mobile-facets__info">
-                            {{ 'products.facets.max_price' | t: price: max_price_amount }}
-                          </p>
+                          
 
                           <price-range class="facets__price">
                             {% render 'price-facet', filter: filter, id_prefix: 'Mobile-Filter-' %}
@@ -935,3 +943,22 @@
     </facet-filters-form>
   {%- endif -%}
 </div>
+
+<script>
+  function submitFacetFilter(formId) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+
+    const formData = new FormData(form);
+
+    const searchParams = new URLSearchParams(formData);
+
+    for (const [key, value] of formData.entries()) {
+       if (key.includes('price') && value === '') {
+           searchParams.delete(key);
+       }
+    }
+
+    window.location.href = window.location.pathname + '?' + searchParams.toString();
+  }
+</script>
