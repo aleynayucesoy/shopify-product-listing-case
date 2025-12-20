@@ -202,13 +202,29 @@
                               endif
                             %}
                             {%- capture label_class -%}
-                            facets__label facet-checkbox{% if is_disabled %} disabled{% endif %}{% if value.active %} active{% endif %}
+                            facets__label facet-checkbox facet-checkbox--{{ filter.label | handleize }}{% if is_disabled %} disabled{% endif %}{% if value.active %} active{% endif %}
                             {%- endcapture -%}
 
                             {%- capture text_value -%}
                               <span class="facet-checkbox__text" aria-hidden="true">
-                                <span class="facet-checkbox__text-label">{{- value.label | escape }}</span> ({{- value.count -}})
+                                <span class="facet-checkbox__text-label">{{- value.label | escape }}</span>
                               </span>
+
+                              {%- assign filter_label = filter.label | downcase -%}
+                              {%- if filter.label == 'Colors' or filter_label == 'color' -%}
+                                <div class="svg-wrapper">
+                                  {{- 'icon-checkmark.svg' | inline_asset_content -}}
+                                </div>
+                              {%- elsif filter.label == 'Size' -%}
+                                <style>
+                                  .facet-checkbox[for*="Size"] svg { display: none !important; }
+                                </style>
+                              {%- else -%}
+                                <div class="svg-wrapper">
+                                  {{- 'icon-checkmark.svg' | inline_asset_content -}}
+                                </div>
+                              {%- endif -%}
+
                               <span class="visually-hidden">
                                 {{- value.label | escape }} (
                                 {%- if value.count == 1 -%}
@@ -234,11 +250,6 @@
                                       checked: value.active,
                                       disabled: is_disabled
                                     %}
-
-                                    
-                                    <div class="swatch-checkmark-custom">
-                                          {{- 'icon-checkmark.svg' | inline_asset_content -}}
-                                        </div>
                                   </div>
 
                                   {{ text_value }}
@@ -270,10 +281,6 @@
                                     </div>
                                   {%- else -%}
                                     {{- 'square.svg' | inline_asset_content -}}
-
-                                    <div class="svg-wrapper">
-                                      {{- 'icon-checkmark.svg' | inline_asset_content -}}
-                                    </div>
                                   {%- endif -%}
 
                                   {{ text_value }}
@@ -329,7 +336,7 @@
               {% endcase %}
             {%- endfor -%}
 
-            <div class="custom-filter-actions" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(var(--color-foreground), 0.1);">
+            <div class="custom-filter-actions">
                 <button 
                   type="button" 
                   class="button button--primary" 

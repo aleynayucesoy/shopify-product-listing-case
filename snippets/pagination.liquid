@@ -13,27 +13,57 @@
 
 {{ 'component-pagination.css' | asset_url | stylesheet_tag }}
 
-{%- if paginate.parts.size > 0 -%}
-  <div class="pagination-wrapper" data-page="{{ paginate.current_page }}">
-    <nav class="pagination" role="navigation" aria-label="{{ 'general.pagination.label' | t }}">
-      <ul class="pagination__list list-unstyled" role="list">
-        {%- if paginate.previous -%}
-          <li>
-            <a
-              href="{{ paginate.previous.url }}{{ anchor }}"
-              class="pagination__item pagination__item--next pagination__item-arrow link motion-reduce"
-              aria-label="{{ 'general.pagination.previous' | t }}"
-            >
-              <span class="svg-wrapper">
-                {{- 'icon-caret.svg' | inline_asset_content -}}
-              </span>
-            </a>
-          </li>
-        {%- endif -%}
+<ul class="pagination__list list-unstyled" role="list">
+  <li>
+    <a
+      href="{% if paginate.previous %}{{ paginate.previous.url }}{{ anchor }}{% else %}#{% endif %}"
+      class="pagination__item pagination__item--next pagination__item-arrow link motion-reduce {% unless paginate.previous %}pagination__item--disabled{% endunless %}"
+      aria-label="{{ 'general.pagination.previous' | t }}"
+      {% unless paginate.previous %}aria-disabled="true"{% endunless %}
+    >
+      <span class="svg-wrapper">
+        {{- 'icon-caret.svg' | inline_asset_content -}}
+      </span>
+      <span>Previous</span>
+    </a>
+  </li>
 
-        {%- for part in paginate.parts -%}
-          <li>
-            {%- if part.is_link -%}
+  {%- assign total_pages = paginate.pages -%}
+  {%- assign current_page = paginate.current_page -%}
+  {%- assign max_visible = 5 -%}
+  
+  {%- assign minus_two = current_page | minus: 2 -%}
+  {%- assign plus_two = current_page | plus: 2 -%}
+  {%- assign total_minus_one = total_pages | minus: 1 -%}
+  {%- assign total_minus_two = total_pages | minus: 2 -%}
+  {%- assign total_minus_three = total_pages | minus: 3 -%}
+  
+  <li>
+    <ul class="pagination-pages list-unstyled" style="display: flex; gap: 0.5rem;">
+      {%- if current_page > 3 and total_pages > max_visible -%}
+        <li>
+          <a href="{{ paginate.parts[0].url }}{{ anchor }}" class="pagination__item link">1</a>
+        </li>
+        {%- if current_page > 4 -%}
+          <li><span class="pagination__item">...</span></li>
+        {%- endif -%}
+      {%- endif -%}
+      
+      {%- for part in paginate.parts -%}
+        {%- assign page_num = part.title | plus: 0 -%}
+        {%- assign show_page = false -%}
+        
+        {%- if total_pages <= max_visible -%}
+          {%- assign show_page = true -%}
+        {%- elsif page_num >= minus_two and page_num <= plus_two -%}
+          {%- assign show_page = true -%}
+        {%- elsif page_num == 1 or page_num == total_pages -%}
+          {%- assign show_page = true -%}
+        {%- endif -%}
+        
+        {%- if show_page -%}
+          {%- if part.is_link -%}
+            <li>
               <a
                 href="{{ part.url }}{{ anchor }}"
                 class="pagination__item link"
@@ -41,8 +71,10 @@
               >
                 {{- part.title -}}
               </a>
-            {%- else -%}
-              {%- if part.title == paginate.current_page -%}
+            </li>
+          {%- else -%}
+            {%- if part.title == paginate.current_page -%}
+              <li>
                 <a
                   role="link"
                   aria-disabled="true"
@@ -52,27 +84,38 @@
                 >
                   {{- part.title -}}
                 </a>
-              {%- else -%}
+              </li>
+            {%- else -%}
+              <li>
                 <span class="pagination__item">{{ part.title }}</span>
-              {%- endif -%}
+              </li>
             {%- endif -%}
-          </li>
-        {%- endfor -%}
-
-        {%- if paginate.next -%}
-          <li>
-            <a
-              href="{{ paginate.next.url }}{{ anchor }}"
-              class="pagination__item pagination__item--prev pagination__item-arrow link motion-reduce"
-              aria-label="{{ 'general.pagination.next' | t }}"
-            >
-              <span class="svg-wrapper">
-                {{- 'icon-caret.svg' | inline_asset_content -}}
-              </span>
-            </a>
-          </li>
+          {%- endif -%}
         {%- endif -%}
-      </ul>
-    </nav>
-  </div>
-{%- endif -%}
+      {%- endfor -%}
+      
+      {%- if current_page < total_minus_two and total_pages > max_visible -%}
+        {%- if current_page < total_minus_three -%}
+          <li><span class="pagination__item">...</span></li>
+        {%- endif -%}
+        <li>
+          <a href="{{ paginate.parts.last.url }}{{ anchor }}" class="pagination__item link">{{ total_pages }}</a>
+        </li>
+      {%- endif -%}
+    </ul>
+  </li>
+
+  <li>
+    <a
+      href="{% if paginate.next %}{{ paginate.next.url }}{{ anchor }}{% else %}#{% endif %}"
+      class="pagination__item pagination__item--prev pagination__item-arrow link motion-reduce {% unless paginate.next %}pagination__item--disabled{% endunless %}"
+      aria-label="{{ 'general.pagination.next' | t }}"
+      {% unless paginate.next %}aria-disabled="true"{% endunless %}
+    >
+      <span>Next</span>
+      <span class="svg-wrapper">
+        {{- 'icon-caret.svg' | inline_asset_content -}}
+      </span>
+    </a>
+  </li>
+</ul>
