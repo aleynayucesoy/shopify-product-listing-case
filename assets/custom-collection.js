@@ -1,47 +1,31 @@
 document.addEventListener('DOMContentLoaded', function () {
-  const productContainers = document.querySelectorAll('[data-product-card-image-container]');
+  const swatches = document.querySelectorAll('.swatch');
 
-  productContainers.forEach((container) => {
-    const images = container.querySelectorAll('.product-card__image');
-    const imageSections = container.querySelectorAll('.image-section');
-    const indicatorBar = container.querySelector('.image-indicator-bar');
+  swatches.forEach((swatch) => {
+    // Inline style üzerinden RGB değerini alıyoruz
+    const bgColor = swatch.style.getPropertyValue('--swatch--background');
 
-    if (images.length <= 1) return;
+    if (bgColor) {
+      // rgb(128 128 128) formatındaki sayıları diziye al
+      const rgbValues = bgColor.match(/\d+/g);
 
-    const sectionCount = images.length;
-    const sectionWidth = 100 / sectionCount;
+      if (rgbValues && rgbValues.length >= 3) {
+        const r = parseInt(rgbValues[0]);
+        const g = parseInt(rgbValues[1]);
+        const b = parseInt(rgbValues[2]);
 
-    imageSections.forEach((section, index) => {
-      section.style.width = `${sectionWidth}%`;
-      section.style.left = `${index * sectionWidth}%`;
-    });
+        // Parlaklık (Luminance) Formülü
+        // Formül: $Brightness = (0.299 \times R) + (0.587 \times G) + (0.114 \times B)$
+        const brightness = r * 0.299 + g * 0.587 + b * 0.114;
 
-    if (indicatorBar) {
-      indicatorBar.style.width = `${sectionWidth}%`;
-    }
-
-    imageSections.forEach((section) => {
-      section.addEventListener('mouseenter', function () {
-        const index = parseInt(this.getAttribute('data-index'));
-
-        images.forEach((img, imgIndex) => {
-          img.classList.toggle('active', imgIndex === index);
-        });
-
-        if (indicatorBar) {
-          indicatorBar.style.left = `${index * sectionWidth}%`;
+        // 200 eşik değeridir. Renk ne kadar beyaza yakınsa bu değer yükselir.
+        if (brightness > 200) {
+          const wrapper = swatch.closest('.swatch-input-wrapper');
+          if (wrapper) {
+            wrapper.classList.add('is-light');
+          }
         }
-      });
-    });
-
-    container.addEventListener('mouseleave', function () {
-      images.forEach((img, index) => {
-        img.classList.toggle('active', index === 0);
-      });
-
-      if (indicatorBar) {
-        indicatorBar.style.left = '0%';
       }
-    });
+    }
   });
 });
