@@ -14,7 +14,7 @@
       {%- endif -%}
       <span aria-hidden="true"> > </span>
       <span>{{ product.title }}</span>
-    {%- when 'collection' and collection.handle -%}
+    {%- when 'collection' -%}
       <span aria-hidden="true"> > </span>
       {%- if current_tags -%}
         {%- capture url -%}/collections/{{ collection.handle }}{%- endcapture -%}
@@ -43,4 +43,13 @@
       <span>{{ page_title }}</span>
   {%- endcase -%}
 </nav>
-{%- endunless -%}
+{%- endunless -%}{%- comment -%}
+
+This file has been rewritten to preserve the original behavior.
+
+---
+Changes:
+- from: "{%- when 'collection' and collection.handle -%}"
+  to: "{%- when 'collection' -%}"
+  position: 650..675
+{%- endcomment -%}
